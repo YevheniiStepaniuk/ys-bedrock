@@ -150,7 +150,7 @@ Jobs:
    - SCPs **all** files to `/opt/ys-infra/.deploy/incoming`, so the server always mirrors the repo.
    - Validates all of them against the **real** `.env` on the server.
    - Snapshots the current config to `.deploy/previous` and swaps the new files in.
-   - Runs `docker compose pull` and `up -d --remove-orphans --wait` **only for the changed stacks**. Unchanged stacks aren't touched at all: no pull, no up.
+   - Runs `docker compose pull` and `up -d --remove-orphans --wait` **only for the changed stacks**. Unchanged stacks aren't touched at all: no pull, no up. A failed pull is tried up to 3 times (10s, then 20s apart), so a registry hiccup doesn't fail the deploy.
 4. **Within a stack, only changed services restart.** Compose recreates a container only when its config or image changes. Traefik hot-reloads `traefik/dynamic/*` without restarting.
 5. **Rollback:** if any healthcheck fails within 180s, the previous files are restored, the same stacks are brought back up, and the job fails.
 

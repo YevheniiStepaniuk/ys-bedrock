@@ -191,7 +191,15 @@ jobs:
                 [ -f "$f" ] || continue
                 echo "::group::up $f"
                 # --ignore-buildable: locally built images (pg-backup) are built by `up --build`.
-                docker compose -f "$f" pull --quiet --ignore-buildable || return 1
+                # Up to 3 tries: a registry hiccup (e.g. "connection reset by peer" mid-blob) must
+                # not fail the deploy and trigger a rollback. Nothing has changed before `up`.
+                n=1
+                until docker compose -f "$f" pull --quiet --ignore-buildable; do
+                  [ "$n" -lt 3 ] || return 1
+                  echo "::warning::pull of $f failed (try $n of 3), retrying in $((n * 10))s"
+                  sleep $((n * 10))
+                  n=$((n + 1))
+                done
                 docker compose -f "$f" up -d --build --remove-orphans --wait --wait-timeout 180 || return 1
                 docker compose -f "$f" ps
                 echo "::endgroup::"
