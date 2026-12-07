@@ -10,7 +10,7 @@ There are five separate compose projects. Each has its own lifecycle, so deployi
 | `edge` | `docker-compose.yml`       | traefik           | `proxy`      |
 | `monitoring` | `docker-compose.monitoring.yml` | beszel, beszel-agent, dozzle | — |
 | `tools` | `docker-compose.tools.yml` | pgweb, redis-commander | — |
-| `apps` | `docker-compose.apps.yml` | hello (placeholder for the PWA), words-api, words-web | `words` |
+| `apps` | `docker-compose.apps.yml` | hello (placeholder for the PWA), words-api, words-web, finance-bot | `words` |
 
 | Service  | Image               | Networks   | Exposure                                   |
 |----------|---------------------|------------|--------------------------------------------|
@@ -25,6 +25,7 @@ There are five separate compose projects. Each has its own lifecycle, so deployi
 | hello    | `traefik/whoami:v1.12.0` | `proxy` | `https://stepaniuk.me/` via Traefik |
 | words-api | `ghcr.io/yevheniistepaniuk/wordlearningapp-api` | `proxy`, `internal`, `words` | `https://words-app.stepaniuk.me/api*`, `/health` via Traefik ([docs/wordlearning.md](docs/wordlearning.md)) |
 | words-web | `ghcr.io/yevheniistepaniuk/wordlearningapp-web` | `proxy`, `words` | `https://words-app.stepaniuk.me/` (all other paths) via Traefik |
+| finance-bot | `ghcr.io/yevheniistepaniuk/ys-finance-bot` | `proxy`, `internal` | none: polls Telegram ([docs/finance.md](docs/finance.md)) |
 | redis-commander | `ghcr.io/joeferner/redis-commander:0.9.1` | `internal`, `tailnet` | `TAILSCALE_IP:8083` only + login (Redis UI) |
 
 Networks:

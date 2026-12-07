@@ -5,6 +5,7 @@
 #
 # `hello` is a placeholder for https://stepaniuk.me/ — replace it with the PWA later.
 # `words-api` + `words-web` are WordLearning at https://words-app.stepaniuk.me (docs/wordlearning.md).
+# `finance-bot` is the YS finance Telegram bot (docs/finance.md).
 
 name: apps
 
@@ -134,3 +135,32 @@ services:
       - traefik.http.routers.words-web.tls.certresolver=le
       - traefik.http.routers.words-web.service=words-web
       - traefik.http.services.words-web.loadbalancer.server.port=80
+
+  # --- Finance bot (Telegram, long polling) — setup: docs/finance.md ---------------------------
+  # No inbound traffic, so no Traefik labels. The entrypoint runs `alembic upgrade head`, then
+  # polls; if postgres isn't up yet it exits and `restart` retries.
+  finance-bot:
+    image: ghcr.io/yevheniistepaniuk/ys-finance-bot:${FINANCE_TAG:-main}
+    container_name: finance-bot
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    # BOT_TOKEN only. Optional so CI and the other stacks validate without it.
+    env_file:
+      - path: .env.finance
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${FINANCE_POSTGRES_DB:-finance}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/2
+      BOT_TIMEZONE: Europe/Kyiv
+    networks:
+      - proxy      # egress to api.telegram.org (`internal` has no internet)
+      - internal   # postgres, redis
+    deploy:
+      resources:
+        limits:
+          memory: 256M
