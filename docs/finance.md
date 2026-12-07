@@ -94,11 +94,12 @@ docker compose stop bot
 
 ```bash
 F=~/finance-$(date +%F).sql
-docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl --exclude-table="receipt*" --exclude-table=alembic_version_receipts' > "$F"
-ssh deploy@ys-vps 'docker exec -i postgres sh -c "psql -q -v ON_ERROR_STOP=1 -U \"\$POSTGRES_USER\" -d finance"' < "$F"
+docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl --exclude-table="receipt*" --exclude-table=alembic_version_receipts' > "$F" &&
+ssh deploy@ys-vps 'docker exec -i postgres sh -c "psql -1 -q -v ON_ERROR_STOP=1 -U \"\$POSTGRES_USER\" -d finance"' < "$F" && echo RESTORED
 ```
 
-Keep `$F`: it's the pre-move snapshot.
+Keep `$F`: it's the pre-move snapshot. The restore runs as one transaction (`-1`), so if it fails
+nothing is left behind. Fix the cause and run the same command again.
 
 **5. Verify.** Both commands print one line, and the two lines must be **identical**: six row
 counts, the newest expense time, and the schema version `0004`. If they differ, stop and don't go
@@ -121,12 +122,22 @@ a second time.
 docker logs finance-bot 2>&1 | grep -E "Run polling|Conflict"
 ```
 
-You should see `Run polling` and no `Conflict`. In Telegram, send `/summarymonth`. Then send
-`#тест 1` and reply `/delete` to it.
+You should see `Run polling` and no `Conflict`. In Telegram, send `/summarymonth`. It should show
+this month's history and the plan. Then log `1` in a category from this month's plan (for example
+`#продукти 1`), and reply `/delete` to it. While a plan is active, a category outside the plan is
+rejected by design, so don't test with a made-up one.
 
-**8. Retire the Mac bot for good.** Delete the `TELEGRAM_BOT_TOKEN=` line from the finance-bot
-repo's root `.env`. Without a token, `./run.sh` refuses to start and the compose bot fails before
-it polls. The local `finance` tables stay as a frozen copy.
+**8. Retire the Mac bot for good.** Delete the stopped container, because it still carries the
+token in its environment. Docker Desktop's Start button or `docker compose start bot` would revive
+it as a second poller:
+
+```bash
+docker compose rm -f bot
+```
+
+Then delete the `TELEGRAM_BOT_TOKEN=` line from the finance-bot repo's root `.env`. Without a
+token, `./run.sh` refuses to start, and a newly created compose bot fails before it polls. The
+local `finance` tables stay as a frozen copy.
 
 **9. Turn on automatic deploys.** Create a fine-grained token at
 <https://github.com/settings/personal-access-tokens/new>:
