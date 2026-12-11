@@ -6,6 +6,7 @@
 # `hello` is a placeholder for https://stepaniuk.me/ — replace it with the PWA later.
 # `words-api` + `words-web` are WordLearning at https://words-app.stepaniuk.me (docs/wordlearning.md).
 # `finance-bot` is the YS finance Telegram bot (docs/finance.md).
+# `fpl-notifier` is the Fantasy PL deadline bot (docs/fpl.md).
 
 name: apps
 
@@ -164,3 +165,40 @@ services:
       resources:
         limits:
           memory: 256M
+
+  # --- FPL deadline notifier (Telegram) — setup: docs/fpl.md -----------------------------------
+  # Reminds the mini-league before each Fantasy PL deadline and Draft PL waiver window, and
+  # answers /nextdeadline. No inbound traffic, so no Traefik labels, and no database: the only
+  # state is one JSON file (which alerts went out) on its own volume.
+  fpl-notifier:
+    image: ghcr.io/yevheniistepaniuk/fpl-deadline-notifier:${FPL_TAG:-main}
+    container_name: fpl-notifier
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    read_only: true   # the state volume below is the only writable path
+    # Bot token, chat id, OpenRouter key, league ids and the roster. In a file on the server
+    # rather than here because this repository is public and the roster carries real names and
+    # handles. Optional so CI and the other stacks validate without it; the notifier refuses to
+    # start without a token, and the apps deploy then rolls back.
+    env_file:
+      - path: .env.fpl
+        required: false
+    environment:
+      NOTIFIER_TZ: Europe/Kyiv
+    networks:
+      - proxy      # egress to api.telegram.org, the two Premier League APIs and openrouter.ai
+                   # (`internal` has no internet, and this service needs no database)
+    volumes:
+      - fpl-notifier-state:/data
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+# Fixed name, like the data stack's volumes: renaming the compose project must never orphan the
+# record of which alerts have already been sent. Losing it re-sends whatever is still pending.
+volumes:
+  fpl-notifier-state:
+    name: fpl-notifier-state
