@@ -10,7 +10,7 @@ There are five separate compose projects. Each has its own lifecycle, so deployi
 | `edge` | `docker-compose.yml`       | traefik           | `proxy`      |
 | `monitoring` | `docker-compose.monitoring.yml` | beszel, beszel-agent, dozzle | — |
 | `tools` | `docker-compose.tools.yml` | pgweb, redis-commander | — |
-| `apps` | `docker-compose.apps.yml` | hello (placeholder for the PWA), words-api, words-web, finance-bot | `words` |
+| `apps` | `docker-compose.apps.yml` | hello (placeholder for the PWA), words-api, words-web, finance-bot, fpl-notifier | `words` |
 
 | Service  | Image               | Networks   | Exposure                                   |
 |----------|---------------------|------------|--------------------------------------------|
@@ -26,6 +26,7 @@ There are five separate compose projects. Each has its own lifecycle, so deployi
 | words-api | `ghcr.io/yevheniistepaniuk/wordlearningapp-api` | `proxy`, `internal`, `words` | `https://words-app.stepaniuk.me/api*`, `/health` via Traefik ([docs/wordlearning.md](docs/wordlearning.md)) |
 | words-web | `ghcr.io/yevheniistepaniuk/wordlearningapp-web` | `proxy`, `words` | `https://words-app.stepaniuk.me/` (all other paths) via Traefik |
 | finance-bot | `ghcr.io/yevheniistepaniuk/ys-finance-bot` | `proxy`, `internal` | none: polls Telegram ([docs/finance.md](docs/finance.md)) |
+| fpl-notifier | `ghcr.io/yevheniistepaniuk/fpl-deadline-notifier` | `proxy` | none: polls Telegram ([docs/fpl.md](docs/fpl.md)) |
 | redis-commander | `ghcr.io/joeferner/redis-commander:0.9.1` | `internal`, `tailnet` | `TAILSCALE_IP:8083` only + login (Redis UI) |
 
 Networks:
@@ -36,7 +37,7 @@ Networks:
 
 **Backups:** `pg-backup` (opt-in via the `backup` compose profile) dumps every database daily, then verifies, encrypts with gpg AES256 and uploads to Cloudflare R2, keeping 14 days. Setup, restore and disaster recovery: [docs/backups.md](docs/backups.md).
 
-Volume names are fixed (`postgres-data`, `redis-data`, `traefik-certs`) rather than prefixed with the project name. Renaming a project therefore never orphans data.
+Volume names are fixed (`postgres-data`, `redis-data`, `traefik-certs`, `fpl-notifier-state`) rather than prefixed with the project name. Renaming a project therefore never orphans data.
 
 Domains: `stepaniuk.me`, `www.stepaniuk.me` (redirects to the apex), `webhooks.stepaniuk.me`, `words-app.stepaniuk.me` (WordLearning).
 
